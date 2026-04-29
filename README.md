@@ -101,3 +101,4 @@ src/
 
 Vertex Software Lord Desenvolvedor — Kaelith
 "Sincronizando estilo e tecnologia."
+# barbersync-app
