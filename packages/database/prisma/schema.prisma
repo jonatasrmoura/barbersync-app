@@ -1,0 +1,432 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Role {
+  CUSTOMER
+  EMPLOYEE
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UnitStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BarberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ServiceStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PackageStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CustomerPackageStatus {
+  ACTIVE
+  EXPIRED
+  EXHAUSTED
+}
+
+enum PlanStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CustomerPlanStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum FeedbackStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum JobStatus {
+  OPEN
+  CLOSED
+}
+
+enum ApplicationStatus {
+  RECEIVED
+  REVIEWING
+  ACCEPTED
+  REJECTED
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model Organization {
+  id          String             @id @default(uuid())
+  name        String
+  slug        String             @unique
+  description String?
+  logoUrl     String?
+  status      OrganizationStatus @default(ACTIVE)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  deletedAt   DateTime?
+
+  // Relations
+  units        Unit[]
+  barbers      Barber[]
+  customers    Customer[]
+  services     Service[]
+  appointments Appointment[]
+  packages     Package[]
+  plans        Plan[]
+  feedbacks    Feedback[]
+  careerJobs   CareerJob[]
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(CUSTOMER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  // Relations
+  barber   Barber?
+  customer Customer?
+}
+
+model Unit {
+  id             String     @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  address        String
+  number         String
+  complement     String?
+  neighborhood   String
+  city           String
+  state          String
+  postalCode     String
+  latitude       Float?
+  longitude      Float?
+  phone          String
+  openingHours   Json // JSON detailing business hours per weekday
+  status         UnitStatus @default(ACTIVE)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  deletedAt      DateTime?
+
+  // Relations
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignments  BarberAssignment[]
+  appointments Appointment[]
+  feedbacks    Feedback[]
+
+  @@index([organizationId])
+}
+
+model Barber {
+  id             String       @id @default(uuid())
+  organizationId String
+  userId         String?      @unique
+  name           String
+  bio            String?
+  avatarUrl      String?
+  phone          String?
+  email          String?
+  status         BarberStatus @default(ACTIVE)
+  rating         Float        @default(5.0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  // Relations
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignments  BarberAssignment[]
+  appointments Appointment[]
+  feedbacks    Feedback[]
+
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model BarberAssignment {
+  id        String           @id @default(uuid())
+  barberId  String
+  unitId    String
+  startDate DateTime         @default(now())
+  endDate   DateTime?
+  status    AssignmentStatus @default(ACTIVE)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  // Relations
+  barber Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([barberId])
+  @@index([unitId])
+}
+
+model Customer {
+  id             String    @id @default(uuid())
+  organizationId String
+  userId         String?   @unique
+  name           String
+  phone          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  // Relations
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appointments     Appointment[]
+  customerPackages CustomerPackage[]
+  customerPlans    CustomerPlan[]
+  feedbacks        Feedback[]
+
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model Service {
+  id              String        @id @default(uuid())
+  organizationId  String
+  name            String
+  description     String?
+  price           Decimal       @db.Decimal(10, 2)
+  durationMinutes Int
+  status          ServiceStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  // Relations
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  packageItems PackageItem[]
+
+  @@index([organizationId])
+}
+
+model Appointment {
+  id             String            @id @default(uuid())
+  organizationId String
+  customerId     String
+  barberId       String
+  unitId         String
+  serviceId      String
+  startAt        DateTime
+  endAt          DateTime
+  status         AppointmentStatus @default(PENDING)
+  notes          String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  barber       Barber       @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  feedback     Feedback?
+
+  @@index([organizationId])
+  @@index([customerId])
+  @@index([barberId])
+  @@index([unitId])
+  @@index([startAt])
+  @@index([status])
+}
+
+model Package {
+  id             String        @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  price          Decimal       @db.Decimal(10, 2)
+  durationDays   Int
+  status         PackageStatus @default(ACTIVE)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  // Relations
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  packageItems     PackageItem[]
+  customerPackages CustomerPackage[]
+
+  @@index([organizationId])
+}
+
+model PackageItem {
+  id        String   @id @default(uuid())
+  packageId String
+  serviceId String
+  quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@index([serviceId])
+}
+
+model CustomerPackage {
+  id            String                @id @default(uuid())
+  customerId    String
+  packageId     String
+  remainingUses Int
+  expiresAt     DateTime
+  status        CustomerPackageStatus @default(ACTIVE)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  package  Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([packageId])
+}
+
+model Plan {
+  id             String     @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  price          Decimal    @db.Decimal(10, 2)
+  status         PlanStatus @default(ACTIVE)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  deletedAt      DateTime?
+
+  // Relations
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customerPlans CustomerPlan[]
+
+  @@index([organizationId])
+}
+
+model CustomerPlan {
+  id              String             @id @default(uuid())
+  customerId      String
+  planId          String
+  startDate       DateTime           @default(now())
+  nextBillingDate DateTime
+  status          CustomerPlanStatus @default(ACTIVE)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  plan     Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([planId])
+}
+
+model Feedback {
+  id             String         @id @default(uuid())
+  organizationId String
+  customerId     String
+  appointmentId  String         @unique
+  barberId       String
+  unitId         String
+  rating         Int
+  comment        String?
+  status         FeedbackStatus @default(PENDING)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  appointment  Appointment  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  barber       Barber       @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([customerId])
+  @@index([barberId])
+  @@index([unitId])
+  @@index([status])
+}
+
+model CareerJob {
+  id             String    @id @default(uuid())
+  organizationId String
+  title          String
+  description    String
+  requirements   String
+  benefits       String?
+  status         JobStatus @default(OPEN)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  applications CareerApplication[]
+
+  @@index([organizationId])
+}
+
+model CareerApplication {
+  id             String            @id @default(uuid())
+  jobId          String
+  candidateName  String
+  candidateEmail String
+  candidatePhone String
+  resumeUrl      String?
+  coverLetter    String?
+  status         ApplicationStatus @default(RECEIVED)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  // Relations
+  job CareerJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+}

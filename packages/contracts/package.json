@@ -1,0 +1,21 @@
+{
+  "name": "@barbersync/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@barbersync/tsconfig": "workspace:*",
+    "typescript": "^5.0.0",
+    "vitest": "^1.6.0"
+  }
+}

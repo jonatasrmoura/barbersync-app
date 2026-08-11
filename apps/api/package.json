@@ -1,0 +1,39 @@
+{
+  "name": "@barbersync/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@barbersync/contracts": "workspace:*",
+    "@barbersync/database": "workspace:*",
+    "@fastify/cookie": "^11.1.2",
+    "@fastify/cors": "^11.3.0",
+    "@fastify/jwt": "^10.2.1",
+    "@prisma/client": "^5.22.0",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^16.4.5",
+    "fastify": "^5.11.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@barbersync/eslint-config": "workspace:*",
+    "@barbersync/tsconfig": "workspace:*",
+    "@types/bcrypt": "^6.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^20.14.2",
+    "eslint": "^9.5.0",
+    "jsonwebtoken": "^9.0.3",
+    "prisma": "^5.22.0",
+    "tsx": "^4.15.5",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  }
+}
